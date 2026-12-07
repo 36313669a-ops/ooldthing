@@ -32,7 +32,7 @@ button{color:inherit;cursor:pointer}
 .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .row{display:flex;gap:10px}.row>*{flex:1}
 
-/* 封面：背景圖鋪滿，文字區與小精靈分層排列 */
+/* 封面 */
 .title{position:relative;overflow:hidden;border-radius:16px;min-height:400px;display:flex;flex-direction:column;justify-content:space-between;padding:22px 20px;color:#3a2a1c;background:#f3e8d2 url("images/ui/title-bg.webp") 78% 50%/cover no-repeat}
 .title .textbox{background:rgba(251,243,226,.82);border-radius:12px;padding:14px 16px;max-width:78%;display:flex;flex-direction:column;gap:8px}
 .title h1{font-size:34px;font-weight:900;letter-spacing:.03em;color:#2b2720}
@@ -72,14 +72,18 @@ button{color:inherit;cursor:pointer}
 .story p{font-size:13px}
 .story .tag{color:var(--sage);font-weight:700}
 
-/* 序章：書房 */
+/* 序章：書房（大型觸控區） */
 .scene{position:relative;width:100%;aspect-ratio:1/1.78;border-radius:14px;overflow:hidden;background:#5a3b22}
 .scene>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 .scene .dim{position:absolute;inset:0;background:rgba(10,14,30,.5);opacity:0;transition:opacity .4s;pointer-events:none}
 .scene.dark .dim{opacity:1}
-.scenepet{position:absolute;left:0;right:0;bottom:0;padding:0 12px;z-index:3}
-.hs{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;border-radius:50%;background:transparent;padding:0;z-index:2}
-.hs::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,236,170,.95);box-shadow:0 0 10px 4px rgba(255,220,130,.6);animation:twinkle 2.2s ease-in-out infinite}
+.scenepet{position:absolute;left:0;right:0;bottom:0;padding:0 12px;z-index:3;pointer-events:none}
+.scenepet .pet{pointer-events:auto}
+/* 觸控區：透明大區塊，點擊範圍遠大於發光點 */
+.hz{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;padding:0;z-index:2;border-radius:14px;cursor:pointer}
+.hz.show{background:rgba(255,220,130,.12);outline:2px dashed rgba(255,220,130,.55)}
+.hz::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,236,170,.95);box-shadow:0 0 10px 4px rgba(255,220,130,.6);animation:twinkle 2.2s ease-in-out infinite;pointer-events:none}
+.hz.gone{display:none}
 @keyframes twinkle{0%,100%{transform:scale(.6);opacity:.55}50%{transform:scale(1.15);opacity:1}}
 .inv{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .slot2{min-width:90px;height:40px;border:1.5px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);padding:0 10px}
@@ -149,13 +153,14 @@ button{color:inherit;cursor:pointer}
 const CONFIG = { SCRIPT_URL: "https://script.google.com/macros/s/AKfycby3f9DkKekEbllwqs_LGFqGZjQlGHIdI8BVWdJ3gSONMCOlYV1ALupvwJ0fnvmR5sUIhA/exec" };
 const COV_NEED = 0.72;
 const STUDY_IMG = "images/ui/study.webp";
+const SHOW_HOTZONE = false;   // 現場校正時改為 true，可看到觸控區框線
 
-/* 序章書房互動點（百分比，左上為 0,0） */
+/* 序章書房互動點（百分比，左上為 0,0）。w、h 為觸控區大小（百分比） */
 const SPOTS = {
-  key:    { x:70, y:72, label:"桌上的黃銅鑰匙" },
-  drawer: { x:12, y:78, label:"書桌左側抽屜" },
-  letter: { x:44, y:72, label:"桌上的蠟封信" },
-  lamp:   { x:20, y:64, label:"綠色檯燈" }
+  key:    { x:70, y:72, w:22, h:16, label:"桌上的黃銅鑰匙" },
+  drawer: { x:14, y:76, w:30, h:22, label:"左側檔案櫃抽屜（拆信刀）" },
+  letter: { x:44, y:72, w:34, h:20, label:"桌上的蠟封信" },
+  lamp:   { x:20, y:60, w:24, h:22, label:"綠色檯燈" }
 };
 
 const CHARS = { juan:"卷卷", bu:"補補", cang:"藏藏", shua:"刷刷" };
@@ -246,7 +251,7 @@ const STORIES = {
 };
 
 /* ================= 狀態 ================= */
-const KEY = "archive-restorer-v8";
+const KEY = "archive-restorer-v9";
 const $ = s => document.querySelector(s);
 const app = $("#app"), layer = $("#layer");
 let T = {};
@@ -404,19 +409,23 @@ function title(){
   $("#b2").onclick = () => go("home");
 }
 
-/* ================= 序章：書房 ================= */
+/* ================= 序章：書房（大型觸控區） ================= */
 function prologue(){
   const P = S.pro;
-  const sp = k => `left:${SPOTS[k].x}%;top:${SPOTS[k].y}%`;
+  const hz = (k, id, show) => {
+    const sp = SPOTS[k];
+    return `<button class="hz ${SHOW_HOTZONE?"show":""} ${show?"":"gone"}" data-hs="${id}"
+      style="left:${sp.x}%;top:${sp.y}%;width:${sp.w}%;height:${sp.h}%" aria-label="${sp.label}"></button>`;
+  };
   app.innerHTML = `
   <div class="eyebrow">序章・小頁探的書房</div>
   <div class="scene ${P.dark ? "dark" : ""}" id="scene">
     <img class="bg" src="${STUDY_IMG}" alt="書房" draggable="false" onerror="this.style.display='none'">
     <div class="dim"></div>
-    ${P.key ? "" : `<button class="hs" data-hs="key" style="${sp("key")}" aria-label="${SPOTS.key.label}"></button>`}
-    <button class="hs" data-hs="drawer" style="${sp("drawer")}" aria-label="${SPOTS.drawer.label}"></button>
-    ${P.done ? "" : `<button class="hs" data-hs="letter" style="${sp("letter")}" aria-label="${SPOTS.letter.label}"></button>`}
-    <button class="hs" data-hs="lamp" style="${sp("lamp")}" aria-label="${SPOTS.lamp.label}"></button>
+    ${hz("key","key",!P.key)}
+    ${hz("drawer","drawer",true)}
+    ${hz("letter","letter",!P.done)}
+    ${hz("lamp","lamp",true)}
     <div class="scenepet">${petHTML("juan")}</div>
   </div>
   <div class="note" id="say">${T.msg || "歡迎來到書房！桌上那封蠟封信是給你的委託，先找找屋裡有沒有能用的東西。"}</div>
@@ -426,7 +435,7 @@ function prologue(){
   <button class="hint" id="askHint">卡住了？請卷卷幫忙</button>
   <button class="linkbtn" id="skipP">跳過序章</button>`;
 
-  app.querySelectorAll(".hs").forEach(b => b.onclick = () => {
+  app.querySelectorAll(".hz").forEach(b => b.onclick = () => {
     const id = b.dataset.hs;
     if(id === "lamp"){ P.dark = !P.dark; T.msg = P.dark ? "啪！燈關了，好暗……再點一次打開。" : "燈亮了！書房又暖暖的。"; save(); prologue(); return; }
     if(id === "key"){ P.key = true; T.msg = "找到一把黃銅鑰匙！上面刻著「抽屜」兩個字。"; save(); prologue(); return; }
