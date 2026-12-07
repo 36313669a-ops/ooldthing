@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一張文獻的旅程・文獻修復師</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15212c;--ink2:#1e2f3d;--line:#3a5266;--paper:#f0eadc;--pink:#2b2720;--brass:#cfa94f;--seal:#b5352c;--sage:#86ad92;--muted:#9db0bf;--fg:#eef2f5;--serif:"Noto Serif TC","Songti TC",serif;--sans:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--fg);font:16px/1.6 var(--sans);-webkit-tap-highlight-color:transparent}
+#app{max-width:460px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--serif);margin:0;line-height:1.3}
+p{margin:0}
+button,input,label{font:inherit}
+button{color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--brass);font-weight:700}
+.muted{color:var(--muted);font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:10px;background:var(--brass);color:#1b1608;font-weight:700;font-size:17px;padding:10px 16px}
+.btn.ghost{background:transparent;color:var(--fg);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.hint,.linkbtn{background:none;border:0;color:var(--brass);text-decoration:underline;font-size:14px;padding:6px 0;align-self:flex-start}
+.linkbtn{color:var(--muted);font-size:13px}
+.card{background:var(--paper);color:var(--pink);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card .muted{color:#6c6455}
+.note{padding:10px 12px;border-radius:8px;background:#f8f1df;color:var(--pink);font-size:14px}
+.note.good{background:#e3f0e6}
+.note.bad{background:#f7e3df}
+.inp{width:100%;min-height:48px;border-radius:8px;border:1.5px solid #c9bc9e;background:#fff;color:var(--pink);font-size:17px;padding:0 12px}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+
+/* 封面：背景圖鋪滿，文字區與小精靈分層排列 */
+.title{position:relative;overflow:hidden;border-radius:16px;min-height:400px;display:flex;flex-direction:column;justify-content:space-between;padding:22px 20px;color:#3a2a1c;background:#f3e8d2 url("images/ui/title-bg.webp") 78% 50%/cover no-repeat}
+.title .textbox{background:rgba(251,243,226,.82);border-radius:12px;padding:14px 16px;max-width:78%;display:flex;flex-direction:column;gap:8px}
+.title h1{font-size:34px;font-weight:900;letter-spacing:.03em;color:#2b2720}
+.title .sub{font-size:14px;color:#5b4530;line-height:1.7}
+.title .eyebrow{color:#9a5a2c}
+.title .stage-row{display:flex;align-items:flex-end;gap:10px;margin-top:auto}
+.title .stage-row .petzone{width:84px;height:84px;flex:none}
+.title .stage-row .pet{width:84px;left:0 !important}
+.title .stage-row .bubble{position:relative;flex:1;top:auto;left:auto;right:auto;min-width:0;background:#fffaf0;color:#2b2720;border:2px solid #2f3a5c;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.5}
+
+/* 小精靈 */
+.petzone{position:relative;height:140px;width:100%}
+.pet{position:absolute;bottom:0;width:82px;transition:left .85s ease-in-out;cursor:pointer}
+.pet img{width:100%;display:block;filter:drop-shadow(0 4px 3px rgba(0,0,0,.3))}
+.pet.flip img{transform:scaleX(-1)}
+.pet.walk img{animation:hop .3s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-8px)}}
+.pet .fb{display:none;width:82px;height:82px;border-radius:50%;background:#fbe8c8;color:#3a2a1c;font-family:var(--serif);font-weight:900;align-items:center;justify-content:center;font-size:16px}
+.bubble{position:absolute;left:0;right:0;top:0;background:#fffaf0;color:#2b2720;border:2px solid #2f3a5c;border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.5;z-index:2}
+
+/* 進度 */
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.topbar h2{font-size:21px}
+.prog{display:flex;gap:6px;padding-top:6px}
+.prog i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:block}
+.prog i.ok{background:var(--sage);border-color:var(--sage)}
+.prog i.now{border-color:var(--brass);box-shadow:0 0 0 3px rgba(207,169,79,.3)}
+.pbar{height:12px;background:#d8ceb6;border-radius:6px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:#4f8a62;transition:width .15s}
+
+/* 故事選單 */
+.story{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;text-align:left;background:var(--ink2);border:1.5px solid transparent;border-radius:12px;padding:10px;width:100%}
+.story:hover{border-color:var(--line)}
+.story .thumb{width:76px;height:76px;border-radius:6px;overflow:hidden;background:var(--paper)}
+.story img{width:100%;height:100%;object-fit:cover;display:block}
+.story h3{font-size:18px}
+.story p{font-size:13px}
+.story .tag{color:var(--sage);font-weight:700}
+
+/* 序章：書房 */
+.scene{position:relative;width:100%;aspect-ratio:1/1.78;border-radius:14px;overflow:hidden;background:#5a3b22}
+.scene>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.scene .dim{position:absolute;inset:0;background:rgba(10,14,30,.5);opacity:0;transition:opacity .4s;pointer-events:none}
+.scene.dark .dim{opacity:1}
+.scenepet{position:absolute;left:0;right:0;bottom:0;padding:0 12px;z-index:3}
+.hs{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;border-radius:50%;background:transparent;padding:0;z-index:2}
+.hs::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,236,170,.95);box-shadow:0 0 10px 4px rgba(255,220,130,.6);animation:twinkle 2.2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{transform:scale(.6);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+.inv{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.slot2{min-width:90px;height:40px;border:1.5px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);padding:0 10px}
+.slot2.on{border:1.5px solid var(--brass);color:var(--fg);background:var(--ink2)}
+.overlay{position:fixed;inset:0;background:rgba(10,16,22,.88);display:grid;place-items:center;z-index:20;padding:16px}
+.sheet{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
+.letter{background:#fbf3df;color:#3a2a1c;border-radius:6px;padding:20px;font-family:var(--serif);line-height:1.9}
+.letter h3{font-size:22px}
+
+/* 紙樣採集 */
+.pic{position:relative;width:100%;border-radius:8px;overflow:hidden;background:#ddd}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
+.mk{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;background:rgba(181,53,44,.95);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 14px rgba(181,53,44,0)}100%{box-shadow:0 0 0 0 rgba(181,53,44,0)}}
+.sinfo{background:#fffaf0;border-left:3px solid var(--seal);padding:8px 12px;border-radius:6px;font-size:14px}
+.sample-row{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
+.sw{width:72px;height:72px;border-radius:8px;border:2px solid #b9a77e}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.chip{aspect-ratio:1;border-radius:50%;border:3px solid #fffaf0;box-shadow:0 0 0 1px #9b8b66;min-width:0;padding:0}
+.chip.right{box-shadow:0 0 0 3px #4f8a62}
+.chip.wrong{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* 放大鏡找線索 */
+.lens{position:relative;width:100%;border-radius:8px;overflow:hidden;background:#ddd;user-select:none;touch-action:manipulation}
+.lens img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
+.hot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;border-radius:50%;background:transparent;z-index:2}
+.hot::before{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,236,170,.95);box-shadow:0 0 10px 4px rgba(255,220,130,.6);animation:twinkle 2s ease-in-out infinite}
+.hot.seen::before{background:rgba(134,173,146,.95);box-shadow:0 0 6px 2px rgba(120,190,140,.5);animation:none}
+.found{display:flex;flex-direction:column;gap:6px}
+.found li{list-style:none;background:#fffaf0;border-left:3px solid var(--sage);padding:6px 10px;border-radius:4px;font-size:14px}
+.found ul{margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.qprog{font-size:13px;color:#6c6455}
+
+/* 工序共用 */
+.stagebox{position:relative;width:100%;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;background:#d9ccb0}
+.stagebox svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hole{fill:#2a2118;opacity:.94;stroke:#f0c674;stroke-width:.25;stroke-dasharray:1 .8}
+.trace{fill:none;stroke:#c2321f;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round}
+.patchline{fill:none;stroke:#cfa94f;stroke-width:.5;stroke-dasharray:1.2 .8}
+.clues{background:#fffaf0;border-left:3px solid var(--brass);padding:8px 12px;border-radius:6px;font-size:14px}
+.sl{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.sl input{width:100%}
+.opts{display:grid;gap:8px}
+.qopt{background:#fffaf0;color:var(--pink);border:1.5px solid #d4c9b0;border-radius:10px;min-height:48px;padding:10px 14px;text-align:left;font-size:16px;width:100%}
+.qopt.wrong{border-color:var(--seal);background:#f7e3df}
+.qtitle{font-family:var(--serif);font-size:18px;font-weight:600}
+
+/* 修復前後對比 */
+.cmp{position:relative;width:100%;border-radius:12px;overflow:hidden;user-select:none;touch-action:none;background:#d9ccb0}
+.cmp>div{position:absolute;inset:0}
+.cmp svg{width:100%;height:100%;display:block}
+.cmp .divider{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.4);z-index:2;pointer-events:none}
+.cmp .knob{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;color:#2b2720;display:grid;place-items:center;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:3;pointer-events:none;font-size:18px;letter-spacing:-2px}
+.cmp .lab{position:absolute;top:8px;background:rgba(21,33,44,.8);color:#fff;font-size:13px;padding:2px 10px;border-radius:99px;z-index:2;pointer-events:none}
+.cmp .l{left:8px}.cmp .r{right:8px}
+.codebox{background:#fffaf0;border:2px dashed var(--brass);border-radius:8px;padding:10px;text-align:center;font-size:14px;color:var(--pink)}
+.codebox b{display:block;font-family:var(--serif);font-size:30px;letter-spacing:.25em;color:var(--seal)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+
+<script>
+/* ================= 設定 ================= */
+const CONFIG = { SCRIPT_URL: "https://script.google.com/macros/s/AKfycby3f9DkKekEbllwqs_LGFqGZjQlGHIdI8BVWdJ3gSONMCOlYV1ALupvwJ0fnvmR5sUIhA/exec" };
+const COV_NEED = 0.72;
+const STUDY_IMG = "images/ui/study.webp";
+
+/* 序章書房互動點（百分比，左上為 0,0） */
+const SPOTS = {
+  key:    { x:70, y:72, label:"桌上的黃銅鑰匙" },
+  drawer: { x:12, y:78, label:"書桌左側抽屜" },
+  letter: { x:44, y:72, label:"桌上的蠟封信" },
+  lamp:   { x:20, y:64, label:"綠色檯燈" }
+};
+
+const CHARS = { juan:"卷卷", bu:"補補", cang:"藏藏", shua:"刷刷" };
+const STAGES = [
+  { name:"紙張採樣", verb:"色彩比對", char:"shua",
+    hint:"找到紅色標記點，比較那裡的顏色與色票。色票裡有很多相近的色，仔細比一比！" },
+  { name:"放大鏡找線索", verb:"找出線索，回答問題", char:"juan",
+    hint:"用放大鏡點發亮的地方，文物上的文字、印記與細節都是線索。全部找到後才會出現問題。" },
+  { name:"缺損描繪", verb:"沿缺口描繪、裁切補紙", char:"bu",
+    hint:"沿著深色缺口的外緣描一圈，進度條滿了再裁切。太大或太小，補紙都會不合。" },
+  { name:"文獻拼合", verb:"滑桿對位", char:"cang",
+    hint:"慢慢移動左右、上下滑桿，讓完成度到 100%。對準時補紙會自動嵌入。" }
+];
+
+const STORIES = {
+  tribe: {
+    title:"部落的午後", era:"日治時期・山地聚落", teaser:"彩色明信片裡的六位少女",
+    img:"images/documents/tribe.jpg", ratio:1.5,
+    samples:[
+      { label:"明信片右下角未上色的紙邊", x:96, y:95 },
+      { label:"左側人物服飾的紅色織紋",   x:42, y:63 }
+    ],
+    hot:[
+      { x:20, y:30, found:"畫面背景有茅草屋與山林，地點偏向山村。" },
+      { x:60, y:22, found:"人物頭上戴著彩色的頭飾，是當地服飾的特色。" },
+      { x:82, y:70, found:"畫面下方的地面與石板，說明這是一處聚落的戶外空間。" }
+    ],
+    info:[
+      { q:"這份文物屬於哪一類？", opts:["彩色明信片","家庭相簿","報紙"], ans:0, exp:"對！明信片正面是影像，背面可以寫字寄送。" },
+      { q:"根據線索，畫面中的景象最可能位在哪裡？", opts:["都市大街","山村聚落","海邊漁港"], ans:1, exp:"沒錯，茅草屋、山林與戶外聚落空間，都是山村的典型景象。" }
+    ],
+    story:"這張明信片把一處山村的午後留在紙上。數位化之後，後人能看見當年的服飾、屋舍與山林，也能思考影像如何記錄不同族群的生活。"
+  },
+  card: {
+    title:"退休證的故事", era:"民國六十八年・臺灣", teaser:"學校教職員的退休證明",
+    img:"images/documents/card.jpg", ratio:1.35,
+    samples:[
+      { label:"證件右上角未印刷的白紙", x:97, y:6 },
+      { label:"紅色核准印章的紅色",     x:76, y:46 }
+    ],
+    hot:[
+      { x:18, y:14, found:"最上方印有「中華民國」，是民國時期的證件。" },
+      { x:44, y:38, found:"表格欄位寫著「學校服務」與「最後服務學校」，記錄服務的單位。" },
+      { x:76, y:46, found:"紅色大印寫著「核准退休」，是官方核准的印信。" }
+    ],
+    info:[
+      { q:"這份證件是為誰而發的？", opts:["學校教職員","醫師","司機"], ans:0, exp:"沒錯！證件名稱就是「學校教職員退休證」。" },
+      { q:"證件上的「68 年」是指？", opts:["民國68年（西元1979年）","西元1968年","明治68年"], ans:0, exp:"民國年加 1911 就是西元年，68 + 1911 = 1979。" }
+    ],
+    story:"這張退休證屬於一位在學校服務多年的教職員。它記錄了服務與告別的時刻；數位化後，後人能從中認識那個年代的校園與公務體制。"
+  },
+  concert: {
+    title:"音樂會的招待券", era:"民國四十三年・新竹", teaser:"一張校園音樂會的招待券",
+    img:"images/documents/concert.jpg", ratio:1.43,
+    samples:[
+      { label:"右上角未印刷的紙面",       x:96, y:5 },
+      { label:"「音樂演奏會」標題的紅字", x:74, y:24 }
+    ],
+    hot:[
+      { x:70, y:22, found:"正面大字印著「音樂演奏會」。" },
+      { x:70, y:58, found:"印有「民國四十三年五月二十九日」與「大禮堂」，是活動的時間與地點。" },
+      { x:30, y:70, found:"左側的店家廣告，是當時常見的印刷設計。" }
+    ],
+    info:[
+      { q:"這張招待券是哪一類活動？", opts:["音樂演奏會","電影放映","運動比賽"], ans:0, exp:"對，正面大字就寫著「音樂演奏會」。" },
+      { q:"活動日期是哪一年？", opts:["民國43年（西元1954年）","民國53年（西元1964年）","民國34年（西元1945年）"], ans:0, exp:"43 + 1911 = 1954，所以是西元 1954 年。" }
+    ],
+    story:"一張印著禮堂地點的招待券，記錄了一場校園音樂會。票券背面的店家廣告，也讓人看見當年的街景與生活。"
+  },
+  waterfall: {
+    title:"山谷的瀑布", era:"日治時期・臺灣山區", teaser:"一張瀑布風景的明信片",
+    img:"images/documents/waterfall.jpg", ratio:0.64,
+    samples:[
+      { label:"右下角未印字的紙邊",   x:95, y:96 },
+      { label:"中央瀑布旁的深色山壁", x:30, y:55 }
+    ],
+    hot:[
+      { x:50, y:30, found:"畫面中央是從高處直落的白色水流。" },
+      { x:30, y:60, found:"兩側是深色的山壁，像是一道天然的峽谷。" },
+      { x:50, y:92, found:"下方印有景點的文字說明，記錄地點名稱。" }
+    ],
+    info:[
+      { q:"這張明信片的主題是？", opts:["山谷瀑布","海上日出","城市夜景"], ans:0, exp:"沒錯，畫面中央是從高處直落的瀑布。" },
+      { q:"這種從高處直落的景觀，通常出現在哪裡？", opts:["山區溪谷","沙漠","都市大樓之間"], ans:0, exp:"對，山區溪谷的地形最容易形成瀑布。" }
+    ],
+    story:"一張山谷瀑布的明信片，曾經是人們寄給遠方親友的風景。如今它被保存在數位典藏裡，讓人們仍能看見那條水流。"
+  }
+};
+
+/* ================= 狀態 ================= */
+const KEY = "archive-restorer-v8";
+const $ = s => document.querySelector(s);
+const app = $("#app"), layer = $("#layer");
+let T = {};
+const MISSING = [];
+const PIXELS = {};
+
+const uid = () => "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function fresh(){
+  return { view:"title", pro:{key:false, opener:false, done:false, dark:false}, story:null, stage:0,
+           holes:{}, patches:{}, offs:{}, cur:null, done:{}, toast:null, nick:"", deviceId:uid() };
+}
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+let S = Object.assign(fresh(), load() || {});
+if(!S.deviceId) S.deviceId = uid();
+
+function go(view, extra){ Object.assign(S, { view }, extra || {}); save(); T = {}; render(); window.scrollTo(0, 0); }
+
+/* ================= 工具 ================= */
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const randInt = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const esc = s => String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+const rgb2hex = (r,g,b) => "#" + [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,"0")).join("");
+const ptsD = (pts, close) => pts.map((p,i) => (i?"L":"M") + p[0].toFixed(2) + " " + p[1].toFixed(2)).join(" ") + (close && pts.length ? "Z" : "");
+const polyArea = pts => Math.abs(pts.reduce((a,p,i) => { const q = pts[(i+1)%pts.length]; return a + p[0]*q[1] - q[0]*p[1]; }, 0)) / 2;
+function svgPt(svg, e){ const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, q.y]; }
+const fmtSec = s => `${Math.floor(s/60)} 分 ${s%60} 秒`;
+const sgnTxt = n => n > 0 ? `+${n}` : `${n}`;
+
+function loadImg(src){
+  return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+}
+function loadAll(){
+  return Promise.all(Object.entries(STORIES).map(([k,s]) => loadImg(s.img).then(im => {
+    if(!im){ MISSING.push(s.img); return; }
+    s.ratio = im.naturalWidth / im.naturalHeight;
+    try{
+      const c = document.createElement("canvas");
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const cx = c.getContext("2d", { willReadFrequently:true });
+      cx.drawImage(im, 0, 0);
+      PIXELS[k] = { data: cx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+    }catch(e){ PIXELS[k] = null; }
+  })));
+}
+
+function sampleColor(key, x, y){
+  const P = PIXELS[key];
+  if(!P) return null;
+  const cx = Math.round(x/100*P.w), cy = Math.round(y/100*P.h), R = Math.max(3, Math.round(Math.min(P.w,P.h)*0.012));
+  let r=0,g=0,b=0,n=0;
+  for(let yy=cy-R; yy<=cy+R; yy++) for(let xx=cx-R; xx<=cx+R; xx++){
+    if(xx<0||yy<0||xx>=P.w||yy>=P.h) continue;
+    const i = (yy*P.w + xx)*4;
+    r += P.data[i]; g += P.data[i+1]; b += P.data[i+2]; n++;
+  }
+  return n ? rgb2hex(r/n, g/n, b/n) : null;
+}
+
+function chipSet(target){
+  const [r,g,b] = hex2rgb(target);
+  const D = [[0,0,0,true],[-22,-26,-34,false],[18,-6,-14,false],[-10,-12,-20,false],[10,8,4,false]];
+  return shuffle(D.map(d => ({ hex: rgb2hex(r+d[0], g+d[1], b+d[2]), ok: d[3] })));
+}
+function makeHole(st){
+  const H = +(100/st.ratio).toFixed(2);
+  const cx = 30 + Math.random()*40, cy = H*(0.3 + Math.random()*0.4);
+  const r = 8 + Math.random()*4, n = 8 + Math.floor(Math.random()*4), pts = [];
+  for(let i=0;i<n;i++){
+    const a = i/n*Math.PI*2 + (Math.random()-.5)*.35, rr = r*(.7 + Math.random()*.45);
+    pts.push([cx + Math.cos(a)*rr, cy + Math.sin(a)*rr*(.8 + Math.random()*.4)]);
+  }
+  return { pts, H };
+}
+function evalCut(pts, hole){
+  const P = hole.pts, samples = [];
+  for(let i=0;i<P.length;i++){
+    const a = P[i], b = P[(i+1)%P.length];
+    for(let t=0;t<8;t++) samples.push([a[0]+(b[0]-a[0])*t/8, a[1]+(b[1]-a[1])*t/8]);
+  }
+  let c = 0;
+  for(const s of samples){ if(pts.some(p => Math.hypot(p[0]-s[0], p[1]-s[1]) <= 5)) c++; }
+  return { cov: c/samples.length, ratio: polyArea(pts)/polyArea(P) };
+}
+
+/* ================= 後台傳送 ================= */
+async function send(data){
+  data.deviceId = S.deviceId;
+  if(!CONFIG.SCRIPT_URL) return { ok:false, error:"未設定後台網址" };
+  try{
+    const r = await fetch(CONFIG.SCRIPT_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(data) });
+    return await r.json();
+  }catch(e){ return { ok:false, error:"網路連線失敗" }; }
+}
+
+/* ================= 小精靈 ================= */
+function petHTML(id, cls=""){
+  return `<div class="petzone ${cls}"><div class="pet" style="left:8%">
+    <img src="images/characters/${id}.png" alt="${CHARS[id]}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <span class="fb">${CHARS[id]}</span></div><div class="bubble" hidden></div></div>`;
+}
+function petSpeak(root, text){
+  const p = root.querySelector(".pet"), b = root.querySelector(".bubble");
+  if(!p || !b) return;
+  b.hidden = true;
+  const seq = [72, 18, 50]; let i = 0;
+  const step = () => {
+    if(i >= seq.length){ p.classList.remove("walk"); b.textContent = text; b.hidden = false; return; }
+    const cur = parseFloat(p.style.left) || 8;
+    p.classList.toggle("flip", seq[i] < cur);
+    p.classList.add("walk");
+    p.style.left = seq[i] + "%";
+    i++;
+    setTimeout(step, 900);
+  };
+  step();
+}
+function progHTML(i){
+  return `<div class="prog">${STAGES.map((_,k) => `<i class="${k<i?"ok":k===i?"now":""}"></i>`).join("")}</div>`;
+}
+
+/* ================= 路由 ================= */
+function render(){
+  if(location.hash === "#staff"){ staffView(); return; }
+  const v = S.view, live = STORIES[S.story] && S.cur;
+  if(v === "title") title();
+  else if(v === "prologue") prologue();
+  else if(v === "work" && live && S.stage < 4) work();
+  else if(v === "between" && live && S.stage > 0 && S.stage < 4) between();
+  else if(v === "unlock" && S.done[S.story]) unlock();
+  else home();
+}
+window.addEventListener("hashchange", () => { layer.innerHTML = ""; render(); });
+
+/* ================= 封面 ================= */
+function title(){
+  app.innerHTML = `
+  <section class="title">
+    <div class="textbox">
+      <div class="eyebrow">國家圖書館・記憶徵集所</div>
+      <h1>一張文獻的旅程</h1>
+      <p class="sub">化身文獻修復師，陪一件老文物走完<b>紙張採樣、放大鏡找線索、缺損描繪、文獻拼合</b>四道工序，最後解鎖它的歷史故事。</p>
+    </div>
+    <div class="stage-row">
+      ${petHTML("juan")}
+      <div class="bubble" id="tb">嗨！我是卷卷，點我或按「開始任務」吧！</div>
+    </div>
+  </section>
+  ${MISSING.length ? `<div class="note bad">缺少圖片，請確認 images 資料夾：<br>${MISSING.join("、")}</div>` : ""}
+  <button class="btn" id="b1">開始任務</button>
+  <button class="btn ghost" id="b2">直接選文物</button>`;
+  app.querySelector(".stage-row .pet").onclick = () => $("#tb").textContent = "點我做什麼～我是卷卷，陪你一起修復文獻！";
+  $("#b1").onclick = () => go(S.pro.done ? "home" : "prologue");
+  $("#b2").onclick = () => go("home");
+}
+
+/* ================= 序章：書房 ================= */
+function prologue(){
+  const P = S.pro;
+  const sp = k => `left:${SPOTS[k].x}%;top:${SPOTS[k].y}%`;
+  app.innerHTML = `
+  <div class="eyebrow">序章・小頁探的書房</div>
+  <div class="scene ${P.dark ? "dark" : ""}" id="scene">
+    <img class="bg" src="${STUDY_IMG}" alt="書房" draggable="false" onerror="this.style.display='none'">
+    <div class="dim"></div>
+    ${P.key ? "" : `<button class="hs" data-hs="key" style="${sp("key")}" aria-label="${SPOTS.key.label}"></button>`}
+    <button class="hs" data-hs="drawer" style="${sp("drawer")}" aria-label="${SPOTS.drawer.label}"></button>
+    ${P.done ? "" : `<button class="hs" data-hs="letter" style="${sp("letter")}" aria-label="${SPOTS.letter.label}"></button>`}
+    <button class="hs" data-hs="lamp" style="${sp("lamp")}" aria-label="${SPOTS.lamp.label}"></button>
+    <div class="scenepet">${petHTML("juan")}</div>
+  </div>
+  <div class="note" id="say">${T.msg || "歡迎來到書房！桌上那封蠟封信是給你的委託，先找找屋裡有沒有能用的東西。"}</div>
+  <div class="inv"><span class="muted">道具</span>
+    <span class="slot2 ${P.key ? "on" : ""}">${P.key ? "黃銅鑰匙" : "空"}</span>
+    <span class="slot2 ${P.opener ? "on" : ""}">${P.opener ? "拆信刀" : "空"}</span></div>
+  <button class="hint" id="askHint">卡住了？請卷卷幫忙</button>
+  <button class="linkbtn" id="skipP">跳過序章</button>`;
+
+  app.querySelectorAll(".hs").forEach(b => b.onclick = () => {
+    const id = b.dataset.hs;
+    if(id === "lamp"){ P.dark = !P.dark; T.msg = P.dark ? "啪！燈關了，好暗……再點一次打開。" : "燈亮了！書房又暖暖的。"; save(); prologue(); return; }
+    if(id === "key"){ P.key = true; T.msg = "找到一把黃銅鑰匙！上面刻著「抽屜」兩個字。"; save(); prologue(); return; }
+    if(id === "drawer"){
+      if(!P.key) T.msg = "抽屜鎖著，得先找到鑰匙。";
+      else if(!P.opener){ P.opener = true; T.msg = "喀啦！抽屜打開了，裡面有一把拆信刀！"; }
+      else T.msg = "抽屜裡空空的，拆信刀已經在你手上了。";
+    }
+    if(id === "letter"){
+      if(!P.opener){ T.msg = "蠟封封得很緊，直接撕會弄破信紙。修復的第一課：要用對工具！"; }
+      else { P.done = true; save(); openLetter(); return; }
+    }
+    save(); prologue();
+  });
+  $("#askHint").onclick = () => petSpeak(app,
+    !P.key ? "抽屜好像有東西在發亮……找找桌上有沒有鑰匙？" :
+    !P.opener ? "鑰匙到手了！書桌左側的抽屜，會不會就是它？" :
+    "拆信刀可以把蠟封慢慢挑開。快去看看那封信！");
+  $("#skipP").onclick = () => { S.pro.done = true; save(); go("home"); };
+  if(!T.intro){ T.intro = true; setTimeout(() => petSpeak(app, "歡迎來到書房！我是卷卷，這封信是給你的委託。"), 800); }
+}
+function openLetter(){
+  layer.innerHTML = `<div class="overlay"><div class="sheet">
+    <div class="letter"><h3>委託書</h3>
+      <p>小小修復師，你好：</p>
+      <p>記憶徵集所收到一批需要搶救的老文獻。請選一件，陪它走完<b>紙張採樣、放大鏡找線索、缺損描繪、文獻拼合</b>四道工序。</p>
+      <p>每完成一關，文獻就更完整一點；四關都完成後，還能解鎖它的歷史故事。</p>
+      <p style="text-align:right">國家圖書館 記憶徵集所 敬上</p></div>
+    <button class="btn" id="acc">接下委託，選一件文獻</button></div></div>`;
+  $("#acc").onclick = () => { layer.innerHTML = ""; go("home"); };
+}
+
+/* ================= 選文物 ================= */
+function home(){
+  const cards = Object.entries(STORIES).map(([k,s]) => {
+    const live = S.story === k && S.cur;
+    const status = live ? `修復中：第 ${S.stage+1} 關` : S.done[k] ? "已完成（可再修復）" : "未開始";
+    return `<button class="story" data-s="${k}">
+      <div class="thumb"><img src="${s.img}" alt="${esc(s.title)}"></div>
+      <div><h3>${s.title}</h3><p class="muted">${s.era}｜${s.teaser}</p><p class="tag">${status}</p></div></button>`;
+  }).join("");
+  app.innerHTML = `
+  <div class="eyebrow">選擇委託文物</div>
+  <h2>想守護哪一件？</h2>
+  ${cards}
+  <button class="btn ghost" id="rnd">讓命運決定</button>
+  <p class="muted">每件文物有四關，約 6–8 分鐘。每關結束都可以退出，進度會保留在這支手機，下次從停下的關卡接續。</p>
+  <div class="foot"><span>國家圖書館・記憶徵集所</span><button class="linkbtn" id="reset">清除本機進度（展示用）</button></div>`;
+  app.querySelectorAll("[data-s]").forEach(b => b.onclick = () => chooseStory(b.dataset.s));
+  $("#rnd").onclick = () => { const ks = Object.keys(STORIES); chooseStory(ks[randInt(0, ks.length-1)]); };
+  $("#reset").onclick = () => { if(confirm("清除本機進度？")){ S = fresh(); save(); location.hash = ""; render(); } };
+}
+function chooseStory(k){
+  if(S.cur && S.story === k){ go("work"); return; }
+  if(S.cur && S.story && S.story !== k && !confirm("目前有進行中的文物，切換會清除它的進度，確定嗎？")) return;
+  const st = STORIES[k];
+  const si = randInt(0, st.samples.length-1), sp = st.samples[si];
+  const target = sampleColor(k, sp.x, sp.y) || "#c9b48a";
+  const sg = () => Math.random() < .5 ? -1 : 1;
+  const dx = sg()*randInt(9,17), dy = sg()*randInt(6,13);
+  S.story = k; S.stage = 0; S.toast = null;
+  S.holes[k] = makeHole(st);
+  S.patches[k] = null;
+  S.offs[k] = { dx, dy, d0: Math.abs(dx) + Math.abs(dy) };
+  S.cur = { attempts:[0,0,0,0], start: Date.now(), sample: si, target, sampled: !!PIXELS[k], found:[] };
+  send({ action:"event", story:st.title, stage:"開始", event:"story_start", detail:k });
+  go("work");
+}
+
+/* ================= 工序外框 ================= */
+function work(){
+  const st = STORIES[S.story], i = S.stage, stg = STAGES[i];
+  app.innerHTML = `
+  <div class="topbar">
+    <div><div class="eyebrow">第 ${i+1} / 4 關・${stg.name}</div><h2>${st.title}</h2><p class="muted">${stg.verb}</p></div>
+    ${progHTML(i)}
+  </div>
+  ${petHTML(stg.char)}
+  <div id="stage"></div>
+  <button class="hint" id="hintBtn">請${CHARS[stg.char]}給提示</button>
+  <button class="btn ghost" id="toHome">退出（保留進度）</button>`;
+  $("#hintBtn").onclick = () => petSpeak(app, stg.hint);
+  $("#toHome").onclick = () => go("home");
+  [stage0, stage1, stage2, stage3][i]();
+  setTimeout(() => petSpeak(app, stg.hint), 700);
+}
+
+function stageDone(i, msg){
+  send({ action:"event", story:STORIES[S.story].title, stage:STAGES[i].name, event:"stage_done", detail:`錯誤次數=${S.cur.attempts[i]}` });
+  S.stage = i + 1; S.toast = msg; save();
+  if(S.stage >= 4) finishStory(); else go("between");
+}
+function between(){
+  const st = STORIES[S.story], i = S.stage, nx = STAGES[i];
+  app.innerHTML = `
+  <div class="topbar">
+    <div><div class="eyebrow">已完成第 ${i} 關</div><h2>${st.title}</h2></div>
+    ${progHTML(i)}
+  </div>
+  <div class="note good">${S.toast || "這一關完成了！"}</div>
+  <div class="card">
+    <p>下一關：<b>第 ${i+1} 關・${nx.name}</b></p>
+    <p class="muted">${nx.verb}</p>
+    ${petHTML(nx.char)}
+  </div>
+  <button class="btn" id="nextBtn">進入下一關：${nx.name}</button>
+  <button class="btn ghost" id="exitBtn">退出遊戲（保留進度，下次從這裡接續）</button>`;
+  $("#nextBtn").onclick = () => go("work");
+  $("#exitBtn").onclick = () => go("home");
+  setTimeout(() => petSpeak(app, "先休息一下，下一關我們見！"), 500);
+}
+
+/* ===== 第 1 關：紙張採樣 ===== */
+function stage0(){
+  const st = STORIES[S.story], sp = st.samples[S.cur.sample], target = S.cur.target;
+  const cols = chipSet(target);
+  $("#stage").innerHTML = `<div class="card">
+    <p><b>任務：</b>找到<b>紅色標記點</b>，比對它現在的顏色，從色票中選出與它<b>相符的顏色</b>。</p>
+    <div class="pic" style="aspect-ratio:${st.ratio}">
+      <img src="${st.img}" alt="${esc(st.title)}" draggable="false">
+      <span class="mk" style="left:${sp.x}%;top:${sp.y}%"></span>
+    </div>
+    <div class="sinfo"><b>取樣點：</b>${sp.label}</div>
+    <div class="sample-row"><div class="sw" style="background:${target}"></div><span class="muted">取樣點的實際顏色（由照片上該處取得）</span></div>
+    ${S.cur.sampled ? "" : `<div class="note bad">目前無法讀取照片像素，請改用本機伺服器開啟（見說明）。</div>`}
+    <p class="muted">請選出與取樣點相符的色票：</p>
+    <div class="chips">${cols.map(c => `<button class="chip" data-ok="${c.ok}" style="background:${c.hex}" aria-label="色票"></button>`).join("")}</div>
+    <div id="fb0" class="note" hidden></div></div>`;
+  const fb = $("#fb0");
+  $("#stage").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    fb.hidden = false;
+    if(b.dataset.ok === "true"){
+      b.classList.add("right"); fb.className = "note good";
+      fb.textContent = "色彩吻合！這個點的顏色就是照片上實際的顏色。";
+      $("#stage").querySelectorAll(".chip").forEach(x => x.disabled = true);
+      setTimeout(() => stageDone(0, "紙色採樣完成！"), 1200);
+    }else{
+      S.cur.attempts[0]++; save();
+      b.classList.add("wrong"); setTimeout(() => b.classList.remove("wrong"), 400);
+      fb.className = "note bad";
+      fb.textContent = "差一點！再看一次紅色標記點的顏色，色票之間只差一點點。";
+    }
+  });
+}
+
+/* ===== 第 2 關：放大鏡找線索 → 問答 ===== */
+function stage1(){
+  const st = STORIES[S.story];
+  const found = S.cur.found;
+  const total = st.hot.length;
+  const list = found.map(i => `<li>${st.hot[i].found}</li>`).join("");
+  $("#stage").innerHTML = `<div class="card">
+    <p><b>任務：</b>文獻上藏著幾處線索。用放大鏡點一點發亮的地方，查看線索內容。全部找到後，就能回答問題。</p>
+    <div class="lens" style="aspect-ratio:${st.ratio}">
+      <img src="${st.img}" alt="${esc(st.title)}" draggable="false">
+      ${st.hot.map((h,i) => found.includes(i) ? "" :
+        `<button class="hot" data-h="${i}" style="left:${h.x}%;top:${h.y}%" aria-label="放大鏡線索 ${i+1}"></button>`).join("")}
+    </div>
+    <p class="qprog" id="qprog">已找到 ${found.length} / ${total} 個線索</p>
+    <ul class="found" id="flist" style="margin:0;padding:0">${list}</ul>
+    <div id="qbox"></div></div>`;
+
+  $("#stage").querySelectorAll(".hot").forEach(b => b.onclick = () => {
+    const idx = +b.dataset.h;
+    if(S.cur.found.includes(idx)) return;
+    S.cur.found.push(idx); save();
+    b.classList.add("seen");
+    setTimeout(() => {
+      $("#flist").insertAdjacentHTML("beforeend", `<li>${st.hot[idx].found}</li>`);
+      b.remove();
+      $("#qprog").textContent = `已找到 ${S.cur.found.length} / ${total} 個線索`;
+      if(S.cur.found.length === total) askInfo(st, () => stageDone(1, "線索全部找到，問答正確！"));
+    }, 200);
+  });
+
+  if(found.length === total) askInfo(st, () => stageDone(1, "線索全部找到，問答正確！"));
+}
+function askInfo(st, onDone){
+  const box = $("#qbox");
+  box.innerHTML = "";
+  let qi = 0, locked = false;
+  const draw = () => {
+    const q = st.info[qi];
+    box.innerHTML = `<p class="qtitle" style="margin-top:8px">問題 ${qi+1} / ${st.info.length}：${q.q}</p>
+      <div class="opts">${q.opts.map((o,k) => `<button class="qopt" data-k="${k}">${o}</button>`).join("")}</div>
+      <div id="qfb" class="note" hidden></div>`;
+    box.querySelectorAll(".qopt").forEach(b => b.onclick = () => {
+      if(locked) return;
+      const fb = $("#qfb"); fb.hidden = false;
+      if(+b.dataset.k === q.ans){
+        locked = true;
+        box.querySelectorAll(".qopt").forEach(x => x.disabled = true);
+        b.style.borderColor = "#4f8a62"; b.style.background = "#e3f0e6";
+        fb.className = "note good"; fb.textContent = q.exp;
+        setTimeout(() => { locked = false; qi++; if(qi < st.info.length) draw(); else onDone(); }, 1400);
+      }else{
+        S.cur.attempts[1]++; save();
+        b.classList.add("wrong");
+        fb.className = "note bad"; fb.textContent = "再想想剛才找到的線索。";
+      }
+    });
+  };
+  draw();
+}
+
+/* ===== 第 3 關：缺損描繪 ===== */
+function stage2(){
+  const st = STORIES[S.story], hole = S.holes[S.story], H = hole.H;
+  let pts = [], drawing = false;
+  $("#stage").innerHTML = `<div class="card">
+    <p><b>任務：</b>文獻上有一塊深色的缺損。沿著缺口的外緣描一圈，進度條滿了就能裁切補紙。</p>
+    <div class="stagebox" style="aspect-ratio:100/${H}">
+      <svg id="cut" viewBox="0 0 100 ${H}" preserveAspectRatio="none">
+        <image href="${st.img}" x="0" y="0" width="100" height="${H}" preserveAspectRatio="none"/>
+        <path d="${ptsD(hole.pts,true)}" class="hole"/>
+        <path id="trace" class="trace" d=""/>
+      </svg></div>
+    <div class="pbar"><i id="cutbar"></i></div>
+    <p class="muted" id="cutinfo">開始沿缺口描繪。</p>
+    <div class="row"><button class="btn ghost" id="clr">重新描繪</button><button class="btn" id="cutOk" disabled>裁切補紙</button></div>
+  </div>`;
+  const svg = $("#cut"), trace = $("#trace");
+  const update = () => {
+    trace.setAttribute("d", ptsD(pts, false));
+    let cov = 0, ratio = 0;
+    if(pts.length >= 2){ const ev = evalCut(pts, hole); cov = ev.cov; ratio = ev.ratio; }
+    $("#cutbar").style.width = (Math.min(1, cov / COV_NEED) * 100) + "%";
+    let info = `描繪覆蓋 ${Math.round(cov*100)}%（需達 ${Math.round(COV_NEED*100)}%）`;
+    let ok = cov >= COV_NEED;
+    if(ok && ratio > 1.8){ info += "｜範圍太大，請收小一點"; ok = false; }
+    else if(ok && ratio < 0.55){ info += "｜範圍太小，請放大一點"; ok = false; }
+    else if(ok){ info += "｜範圍正確，可以裁切了！"; }
+    $("#cutinfo").textContent = info;
+    $("#cutOk").disabled = !ok;
+  };
+  svg.addEventListener("pointerdown", e => { e.preventDefault(); svg.setPointerCapture(e.pointerId); drawing = true; pts = [svgPt(svg,e)]; update(); });
+  svg.addEventListener("pointermove", e => {
+    if(!drawing) return;
+    const p = svgPt(svg,e), l = pts[pts.length-1];
+    if(Math.hypot(p[0]-l[0], p[1]-l[1]) > 0.4){ pts.push(p); update(); }
+  });
+  const end = () => { drawing = false; update(); };
+  svg.addEventListener("pointerup", end);
+  svg.addEventListener("pointercancel", end);
+  $("#clr").onclick = () => { pts = []; update(); };
+  $("#cutOk").onclick = () => {
+    S.patches[S.story] = pts; save();
+    stageDone(2, "補紙裁切完成！");
+  };
+  update();
+}
+
+/* ===== 第 4 關：文獻拼合 ===== */
+function patchSVG(st, hole, patch, dx, dy, aligned){
+  const H = hole.H, d = ptsD(patch, true);
+  return `<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none">
+    <defs><clipPath id="pc"><path d="${d}"/></clipPath></defs>
+    <image href="${st.img}" x="0" y="0" width="100" height="${H}" preserveAspectRatio="none"/>
+    ${aligned ? "" : `<path d="${ptsD(hole.pts,true)}" class="hole"/>`}
+    <g transform="translate(${aligned?0:dx} ${aligned?0:dy})">
+      <image href="${st.img}" x="0" y="0" width="100" height="${H}" preserveAspectRatio="none" clip-path="url(#pc)"/>
+      ${aligned ? "" : `<path d="${d}" class="patchline"/>`}
+    </g></svg>`;
+}
+function stage3(){
+  const st = STORIES[S.story], hole = S.holes[S.story], patch = S.patches[S.story], off = S.offs[S.story];
+  let finished = false;
+  $("#stage").innerHTML = `<div class="card">
+    <p><b>任務：</b>補紙已經裁好，但位置偏了。用滑桿把它移回缺口，完成度到 100% 就完成修復。</p>
+    <div class="stagebox" id="sb" style="aspect-ratio:100/${hole.H}"></div>
+    <div class="pbar"><i id="albar"></i></div>
+    <p class="muted" id="alinfo"></p>
+    <label class="sl">左右移動 <input type="range" id="sx" min="-30" max="30" step="1" value="${off.dx}"></label>
+    <label class="sl">上下移動 <input type="range" id="sy" min="-30" max="30" step="1" value="${off.dy}"></label>
+    <div id="fb3" class="note good" hidden>吻合！補紙嵌入完成。</div></div>`;
+  const update = () => {
+    const dist = Math.abs(off.dx) + Math.abs(off.dy);
+    const pct = off.d0 ? Math.max(0, Math.min(1, 1 - dist / off.d0)) : 1;
+    $("#albar").style.width = (pct * 100) + "%";
+    $("#alinfo").textContent = `完成度 ${Math.round(pct*100)}%｜左右 ${sgnTxt(off.dx)}　上下 ${sgnTxt(off.dy)}`;
+    if(!finished && dist === 0){
+      finished = true;
+      $("#sx").disabled = true; $("#sy").disabled = true;
+      $("#fb3").hidden = false;
+      $("#sb").innerHTML = patchSVG(st, hole, patch, 0, 0, true);
+      setTimeout(() => stageDone(3, "文獻修復完成！"), 900);
+      return;
+    }
+    $("#sb").innerHTML = patchSVG(st, hole, patch, off.dx, off.dy, false);
+  };
+  $("#sx").oninput = e => { off.dx = +e.target.value; save(); update(); };
+  $("#sy").oninput = e => { off.dy = +e.target.value; save(); update(); };
+  update();
+}
+
+/* ================= 完成 ================= */
+async function finishStory(){
+  const k = S.story, st = STORIES[k];
+  const secs = Math.round((Date.now() - S.cur.start) / 1000);
+  const lost = S.cur.attempts.reduce((a,b) => a+b, 0);
+  const score = Math.max(60, 100 - lost*4);
+  S.cur = null; S.stage = 0; save();
+  const r = await send({ action:"complete", story:st.title, nick:S.nick, score, seconds:secs });
+  S.done[k] = {
+    score, secs,
+    code: r.code || ("L" + Math.random().toString(36).slice(2,7).toUpperCase()),
+    synced: !!r.code
+  };
+  save();
+  go("unlock");
+}
+function svgFull(st, hole){
+  const H = (100/st.ratio).toFixed(2);
+  return `<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none">
+    <image href="${st.img}" x="0" y="0" width="100" height="${H}" preserveAspectRatio="none"/>
+    ${hole ? `<path d="${ptsD(hole.pts,true)}" class="hole"/>` : ""}</svg>`;
+}
+function unlock(){
+  const k = S.story, st = STORIES[k], rec = S.done[k];
+  const H = (100/st.ratio).toFixed(2);
+  app.innerHTML = `
+  <div class="eyebrow">修復完成</div>
+  <h2>${st.title}・修復前後對比</h2>
+  <p class="muted">左右拖動中間的把手，可比較修復前（左，缺損）與修復後（右，完整）。</p>
+  <div class="cmp" id="cmp" style="aspect-ratio:100/${H}">
+    <div>${svgFull(st, S.holes[k])}</div>
+    <div id="after" style="clip-path:inset(0 0 0 50%)">${svgFull(st, null)}</div>
+    <div class="divider" id="dv" style="left:50%"></div>
+    <div class="knob" id="kb" style="left:50%">‹ ›</div>
+    <span class="lab l">修復前</span><span class="lab r">修復後</span>
+  </div>
+  <div class="card"><h3>歷史故事</h3><p>${st.story}</p></div>
+  <div class="card">
+    <h3>修復師證書</h3>
+    <p class="muted">分數 ${rec.score}・耗時 ${fmtSec(rec.secs)}</p>
+    <label class="muted" for="nick">留下暱稱（可不填）</label>
+    <input id="nick" class="inp" maxlength="10" value="${esc(S.nick)}">
+    <div class="codebox">核銷碼<b>${rec.code}</b></div>
+    ${rec.synced ? "" : `<p class="muted">（目前無法同步到後台，請告知工作人員）</p>`}
+    <p class="muted">請到櫃檯出示此畫面，工作人員會協助兌換紀念品（每支手機限兌一次）。</p>
+  </div>
+  <button class="btn" id="again">再修復另一件文物</button>`;
+
+  const cmp = $("#cmp");
+  const setPos = pct => {
+    pct = Math.max(0, Math.min(100, pct));
+    $("#after").style.clipPath = `inset(0 0 0 ${pct}%)`;
+    $("#dv").style.left = pct + "%";
+    $("#kb").style.left = pct + "%";
+  };
+  let dragging = false;
+  const fromEvent = e => { const r = cmp.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; };
+  cmp.addEventListener("pointerdown", e => { dragging = true; cmp.setPointerCapture(e.pointerId); setPos(fromEvent(e)); });
+  cmp.addEventListener("pointermove", e => { if(dragging) setPos(fromEvent(e)); });
+  const stop = () => { dragging = false; };
+  cmp.addEventListener("pointerup", stop);
+  cmp.addEventListener("pointercancel", stop);
+
+  $("#nick").oninput = e => { S.nick = e.target.value; save(); };
+  $("#again").onclick = () => go("home");
+}
+
+/* ================= 櫃檯核銷（網址加上 #staff） ================= */
+function staffView(){
+  app.innerHTML = `
+  <div class="eyebrow">工作人員核銷</div>
+  <h2>兌換紀念品</h2>
+  <div class="card">
+    <label class="muted">核銷碼（觀眾畫面上的 6 碼）<input id="code" class="inp" maxlength="6" autocomplete="off"></label>
+    <label class="muted">工作人員 PIN<input id="pin" class="inp" type="password" inputmode="numeric" autocomplete="off"></label>
+    <button class="btn" id="go">確認兌換</button>
+    <div id="res" class="note" hidden></div>
+  </div>
+  <button class="linkbtn" id="back">回遊戲首頁</button>`;
+  $("#go").onclick = async () => {
+    const r = await send({ action:"redeem", code:$("#code").value.trim(), pin:$("#pin").value });
+    const el = $("#res"); el.hidden = false;
+    el.className = "note " + (r.ok ? "good" : "bad");
+    el.textContent = r.msg || (r.ok ? "兌換成功" : (r.error || "兌換失敗"));
+  };
+  $("#back").onclick = () => { location.hash = ""; render(); };
+}
+
+/* ================= 啟動 ================= */
+app.innerHTML = `<p class="muted">素材載入中…</p>`;
+loadAll().then(() => render());
+</script>
+</body>
+</html>
