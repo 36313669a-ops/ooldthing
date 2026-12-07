@@ -79,7 +79,6 @@ button{color:inherit;cursor:pointer}
 .scene.dark .dim{opacity:1}
 .scenepet{position:absolute;left:0;right:0;bottom:0;padding:0 12px;z-index:3;pointer-events:none}
 .scenepet .pet{pointer-events:auto}
-/* 觸控區：透明大區塊，點擊範圍遠大於發光點 */
 .hz{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;padding:0;z-index:2;border-radius:14px;cursor:pointer}
 .hz.show{background:rgba(255,220,130,.12);outline:2px dashed rgba(255,220,130,.55)}
 .hz::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,236,170,.95);box-shadow:0 0 10px 4px rgba(255,220,130,.6);animation:twinkle 2.2s ease-in-out infinite;pointer-events:none}
@@ -158,7 +157,9 @@ const SHOW_HOTZONE = false;   // 現場校正時改為 true，可看到觸控區
 /* 序章書房互動點（百分比，左上為 0,0）。w、h 為觸控區大小（百分比） */
 const SPOTS = {
   key:    { x:70, y:72, w:22, h:16, label:"桌上的黃銅鑰匙" },
-  drawer: { x:14, y:76, w:30, h:22, label:"左側檔案櫃抽屜（拆信刀）" },
+  drawer: { x:14, y:76, w:30, h:22, label:"左側檔案櫃抽屜" },
+  cabinet:{ x:90, y:56, w:18, h:18, label:"書櫃上鎖的櫃子" },
+  map:    { x:46, y:36, w:22, h:20, label:"牆上的臺灣地圖" },
   letter: { x:44, y:72, w:34, h:20, label:"桌上的蠟封信" },
   lamp:   { x:20, y:60, w:24, h:22, label:"綠色檯燈" }
 };
@@ -251,7 +252,7 @@ const STORIES = {
 };
 
 /* ================= 狀態 ================= */
-const KEY = "archive-restorer-v9";
+const KEY = "archive-restorer-v10";
 const $ = s => document.querySelector(s);
 const app = $("#app"), layer = $("#layer");
 let T = {};
@@ -260,7 +261,7 @@ const PIXELS = {};
 
 const uid = () => "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 function fresh(){
-  return { view:"title", pro:{key:false, opener:false, done:false, dark:false}, story:null, stage:0,
+  return { view:"title", pro:{key:false, clue:false, opener:false, done:false, dark:false}, story:null, stage:0,
            holes:{}, patches:{}, offs:{}, cur:null, done:{}, toast:null, nick:"", deviceId:uid() };
 }
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
@@ -409,7 +410,7 @@ function title(){
   $("#b2").onclick = () => go("home");
 }
 
-/* ================= 序章：書房（大型觸控區） ================= */
+/* ================= 序章：書房 ================= */
 function prologue(){
   const P = S.pro;
   const hz = (k, id, show) => {
@@ -424,6 +425,8 @@ function prologue(){
     <div class="dim"></div>
     ${hz("key","key",!P.key)}
     ${hz("drawer","drawer",true)}
+    ${hz("cabinet","cabinet",!P.opener)}
+    ${hz("map","map",true)}
     ${hz("letter","letter",!P.done)}
     ${hz("lamp","lamp",true)}
     <div class="scenepet">${petHTML("juan")}</div>
@@ -437,22 +440,41 @@ function prologue(){
 
   app.querySelectorAll(".hz").forEach(b => b.onclick = () => {
     const id = b.dataset.hs;
-    if(id === "lamp"){ P.dark = !P.dark; T.msg = P.dark ? "啪！燈關了，好暗……再點一次打開。" : "燈亮了！書房又暖暖的。"; save(); prologue(); return; }
-    if(id === "key"){ P.key = true; T.msg = "找到一把黃銅鑰匙！上面刻著「抽屜」兩個字。"; save(); prologue(); return; }
-    if(id === "drawer"){
-      if(!P.key) T.msg = "抽屜鎖著，得先找到鑰匙。";
-      else if(!P.opener){ P.opener = true; T.msg = "喀啦！抽屜打開了，裡面有一把拆信刀！"; }
-      else T.msg = "抽屜裡空空的，拆信刀已經在你手上了。";
+    if(id === "lamp"){
+      P.dark = !P.dark;
+      T.msg = P.dark ? "啪！燈關了，好暗……再點一次打開。" : "燈亮了！書房又暖暖的。";
     }
-    if(id === "letter"){
+    else if(id === "key"){
+      P.key = true;
+      T.msg = "找到一把黃銅鑰匙！鑰匙柄上刻著一個小小的「櫃」字。";
+    }
+    else if(id === "drawer"){
+      if(!P.clue){
+        P.clue = true;
+        T.msg = "抽屜裡有一張卡片：「拆信刀收在書櫃上鎖的櫃子裡，鑰匙就在桌上。」";
+      } else {
+        T.msg = "抽屜裡只剩下整齊排列的卡片目錄，已經看過了。";
+      }
+    }
+    else if(id === "map"){
+      T.msg = "這是一張臺灣地圖。文獻上的地名與來源地，都能在地圖上找到位置，記錄下來就是重要的線索。";
+    }
+    else if(id === "cabinet"){
+      if(!P.clue) T.msg = "書櫃上的櫃子鎖得緊緊的，不知道鑰匙在哪？先看看抽屜裡有沒有提示。";
+      else if(!P.key) T.msg = "櫃子上了鎖，需要一把鑰匙才能打開。";
+      else if(!P.opener){ P.opener = true; T.msg = "喀！櫃子打開了，裡面有一把拆信刀！"; }
+      else T.msg = "櫃子已經打開，拆信刀就在你手上。";
+    }
+    else if(id === "letter"){
       if(!P.opener){ T.msg = "蠟封封得很緊，直接撕會弄破信紙。修復的第一課：要用對工具！"; }
       else { P.done = true; save(); openLetter(); return; }
     }
     save(); prologue();
   });
   $("#askHint").onclick = () => petSpeak(app,
-    !P.key ? "抽屜好像有東西在發亮……找找桌上有沒有鑰匙？" :
-    !P.opener ? "鑰匙到手了！書桌左側的抽屜，會不會就是它？" :
+    !P.clue ? "抽屜裡好像有東西在發亮……先打開看看！" :
+    !P.key ? "鑰匙在書桌上，鑰匙柄的「櫃」字是線索喔。" :
+    !P.opener ? "拿著鑰匙去書櫃，找找上鎖的櫃子！" :
     "拆信刀可以把蠟封慢慢挑開。快去看看那封信！");
   $("#skipP").onclick = () => { S.pro.done = true; save(); go("home"); };
   if(!T.intro){ T.intro = true; setTimeout(() => petSpeak(app, "歡迎來到書房！我是卷卷，這封信是給你的委託。"), 800); }
